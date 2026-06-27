@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Radar & Tweeter</title>
+    <!-- Google Fonts: Outfit (Headings) and Inter (Body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" type="image/png" href="https://www.gstatic.com/images/branding/product/2x/bigquery_64dp.png">
+</head>
+<body>
+    <!-- Background glowing orbs for premium aesthetics -->
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+    <div class="glow-orb orb-3"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="bq-logo-wrapper">
+                    <img src="https://www.gstatic.com/images/branding/product/2x/bigquery_64dp.png" alt="BigQuery Logo" class="bq-logo">
+                    <div class="logo-ring"></div>
+                </div>
+                <div class="title-details">
+                    <h1>BigQuery <span class="gradient-text">Release Radar</span></h1>
+                    <p class="subtitle">Track Google BigQuery updates and share key features instantly</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span id="cache-indicator" class="status-badge hidden" title="Data loaded from local cache">
+                    <i data-lucide="database" class="icon-sm"></i>
+                    Cached
+                </span>
+                <button id="btn-refresh" class="btn btn-primary" title="Force refresh from Google's feed">
+                    <i data-lucide="rotate-cw" id="spinner-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-layout">
+            <!-- Left Panel: Controls and Feed List -->
+            <section class="main-content">
+                <!-- Filter and Search Bar -->
+                <div class="control-panel glass-card">
+                    <div class="search-wrapper">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search updates, keywords, dates...">
+                        <button id="clear-search" class="clear-btn hidden"><i data-lucide="x"></i></button>
+                    </div>
+                    <div class="filter-wrapper">
+                        <span class="filter-label">Filter Type:</span>
+                        <div class="filter-buttons">
+                            <button class="filter-btn active" data-filter="all">All</button>
+                            <button class="filter-btn" data-filter="feature">
+                                <span class="dot dot-feature"></span>Features
+                            </button>
+                            <button class="filter-btn" data-filter="announcement">
+                                <span class="dot dot-announcement"></span>Announcements
+                            </button>
+                            <button class="filter-btn" data-filter="issue">
+                                <span class="dot dot-issue"></span>Issues
+                            </button>
+                            <button class="filter-btn" data-filter="deprecation">
+                                <span class="dot dot-deprecation"></span>Deprecations
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feed Updates Grid/List -->
+                <div class="updates-container">
+                    <div id="loading-state" class="state-container">
+                        <div class="radar-scan">
+                            <div class="radar-line"></div>
+                            <div class="radar-dot"></div>
+                        </div>
+                        <p>Scanning BigQuery Release Feed...</p>
+                    </div>
+
+                    <div id="error-state" class="state-container hidden">
+                        <div class="error-icon-wrapper">
+                            <i data-lucide="alert-triangle" class="error-icon"></i>
+                        </div>
+                        <h3>Feed Synchronization Failed</h3>
+                        <p id="error-message">Could not fetch release notes from Google's server.</p>
+                        <button id="btn-retry" class="btn btn-secondary">
+                            <i data-lucide="refresh-cw"></i> Retry Synchronize
+                        </button>
+                    </div>
+
+                    <div id="empty-state" class="state-container hidden">
+                        <i data-lucide="search-code" class="empty-icon"></i>
+                        <h3>No release notes match your query</h3>
+                        <p>Try adjusting your search terms or filter settings.</p>
+                        <button id="btn-clear-filters" class="btn btn-secondary">Clear Filters</button>
+                    </div>
+
+                    <!-- Dynmically loaded updates will go here -->
+                    <div id="updates-list" class="updates-list"></div>
+                </div>
+            </section>
+
+            <!-- Right Sidebar: Interactive stats and quick insights -->
+            <aside class="sidebar-content">
+                <div class="sidebar-card glass-card insights-card">
+                    <h3><i data-lucide="sparkles" class="icon-accent"></i> Feed Analytics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-value" id="stat-total-days">-</span>
+                            <span class="stat-label">Days Logged</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="stat-total-updates">-</span>
+                            <span class="stat-label">Total Updates</span>
+                        </div>
+                    </div>
+                    <div class="type-distribution">
+                        <div class="dist-row">
+                            <span class="dist-label">Features</span>
+                            <div class="progress-bar-bg"><div class="progress-bar bar-feature" style="width: 0%"></div></div>
+                            <span class="dist-count" id="count-feature">0</span>
+                        </div>
+                        <div class="dist-row">
+                            <span class="dist-label">Announcements</span>
+                            <div class="progress-bar-bg"><div class="progress-bar bar-announcement" style="width: 0%"></div></div>
+                            <span class="dist-count" id="count-announcement">0</span>
+                        </div>
+                        <div class="dist-row">
+                            <span class="dist-label">Issues</span>
+                            <div class="progress-bar-bg"><div class="progress-bar bar-issue" style="width: 0%"></div></div>
+                            <span class="dist-count" id="count-issue">0</span>
+                        </div>
+                        <div class="dist-row">
+                            <span class="dist-label">Deprecations</span>
+                            <div class="progress-bar-bg"><div class="progress-bar bar-deprecation" style="width: 0%"></div></div>
+                            <span class="dist-count" id="count-deprecation">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-card glass-card info-card">
+                    <h3><i data-lucide="info" class="icon-accent"></i> How it works</h3>
+                    <ol class="help-list">
+                        <li><strong>Browse</strong> the latest BigQuery updates grouped by date.</li>
+                        <li><strong>Search</strong> for specific keywords or filter by update type.</li>
+                        <li>Click <strong>"Tweet Update"</strong> on any card to open the tweet composer.</li>
+                        <li><strong>Preview, edit</strong> and share directly to Twitter / X.</li>
+                    </ol>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Twitter / X Composer Modal (Drawer Style) -->
+    <div id="tweet-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-card animate-slide-up">
+            <header class="modal-header">
+                <h2><i data-lucide="twitter" class="twitter-blue-icon"></i> Compose Tweet</h2>
+                <button id="btn-close-modal" class="close-modal-btn"><i data-lucide="x"></i></button>
+            </header>
+            <div class="modal-body">
+                <p class="modal-tip">Format your tweet below. We've prefilled it with details from the update.</p>
+                <div class="tweet-composer-container">
+                    <textarea id="tweet-textarea" maxlength="280" placeholder="What's happening?"></textarea>
+                    <div class="tweet-footer">
+                        <div class="char-count-wrapper">
+                            <svg class="char-progress-svg" width="30" height="30">
+                                <circle class="progress-ring-bg" cx="15" cy="15" r="10"></circle>
+                                <circle class="progress-ring-fg" cx="15" cy="15" r="10" id="char-progress-ring"></circle>
+                            </svg>
+                            <span id="char-counter">280</span>
+                        </div>
+                        <button id="btn-send-tweet" class="btn btn-twitter">
+                            <i data-lucide="send"></i> Post to X / Twitter
+                        </button>
+                    </div>
+                </div>
+                <div class="tweet-preview-section">
+                    <span class="preview-title">Update Snippet Selected:</span>
+                    <blockquote id="tweet-preview-source"></blockquote>
+                    <a id="tweet-preview-link" href="#" target="_blank" rel="noopener noreferrer" class="preview-source-link">
+                        <i data-lucide="external-link" class="icon-xs"></i> View official documentation
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons on page load
+        document.addEventListener("DOMContentLoaded", function() {
+            lucide.createIcons();
+        });
+    </script>
+    <!-- JavaScript Application Logic -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
